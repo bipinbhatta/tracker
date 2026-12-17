@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NexusERP — Subscription & Job Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 900: '#0F172A', 800: '#1E293B', 700: '#334155' },
+            accent: { 600: '#2563EB', 700: '#1D4ED8' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Strict mobile-first viewport and zero horizontal overflow */
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #E2E8F0;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Tabular numbers for ERP financial alignment */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Mobile app shell: full screen on mobile, sleek centered frame on desktop */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background-color: #F8FAFC;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+    }
+
+    @media (min-width: 500px) {
+      .app-shell {
+        height: min(92dvh, 860px);
+        margin-top: min(4dvh, 32px);
+        border-radius: 20px;
+        border: 1px solid #CBD5E1;
+      }
+    }
+
+    /* Smooth custom scrollbar inside main viewport */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 16px;
+    }
+    .scroll-area::-webkit-scrollbar { width: 4px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+
+    /* Hide horizontal scrollbar on filter chips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Bottom sheet slide-up animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-sheet { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-fade { animation: fadeIn 0.18s ease-out forwards; }
+
+    /* Safe area insets for notched phones */
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .safe-top { padding-top: max(0.625rem, env(safe-area-inset-top)); }
+
+    /* Touch press feedback */
+    .tap-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+  <!-- Main Mobile ERP Shell -->
+  <div id="app" class="app-shell">
+
+    <!-- Authentication Gate / Login Screen -->
+    <div id="authScreen" class="hidden absolute inset-0 z-50 bg-[#0F172A] text-white flex flex-col justify-between p-6 safe-top safe-bottom">
+      <div class="pt-6 flex flex-col items-center text-center">
+        <div class="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-900/50 mb-4 border border-blue-400/30">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight">NexusERP</h1>
+        <p class="text-[11px] font-semibold uppercase tracking-widest text-blue-300 mt-1">Subscription &amp; Job Tracker</p>
+      </div>
+
+      <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-xl">
+        <div class="space-y-1">
+          <h2 class="text-sm font-bold text-white">Sign in to your private workspace</h2>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Each Gmail ID gets its own private, isolated ERP workspace synced across devices. Your subscriptions, job applications, and reminders are strictly tied to your account.
+          </p>
+        </div>
+
+        <button id="googleSignInBtn" type="button"
+          class="tap-btn w-full min-h-[48px] bg-white hover:bg-slate-100 text-slate-900 rounded-xl font-bold text-sm flex items-center justify-center gap-3 shadow-md transition-colors">
+          <!-- Google G SVG -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Continue with Google (Gmail)</span>
+        </button>
+
+        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+          <div class="h-px bg-slate-700 flex-1"></div>
+          <span>OR</span>
+          <div class="h-px bg-slate-700 flex-1"></div>
+        </div>
+
+        <button id="guestSignInBtn" type="button"
+          class="tap-btn w-full min-h-[44px] bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-2 border border-slate-600 transition-colors">
+          <span>Continue as Guest (Instant Access)</span>
+        </button>
+
+        <div id="authErrorBox" class="hidden rounded-lg bg-rose-950/80 border border-rose-500/50 p-3 text-xs text-rose-200 leading-snug"></div>
+      </div>
+
+      <div class="text-center text-[11px] text-slate-400">
+        Encrypted cloud sync • Per-UID isolation
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="absolute inset-0 z-40 bg-[#0F172A] text-white flex flex-col items-center justify-center gap-3">
+      <div class="w-10 h-10 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin"></div>
+      <div class="text-xs font-semibold text-slate-300 tracking-wide uppercase">Initializing NexusERP…</div>
+    </div>
+
+    <!-- Dark Navy ERP Header Bar -->
+    <header class="bg-[#0F172A] text-white px-4 pb-3 safe-top flex items-center justify-between border-b border-slate-700/80 shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-sm">
+          <!-- ERP Cube SVG Icon -->
+          <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold tracking-tight leading-tight truncate">NexusERP</div>
+          <div id="headerSubtitle" class="text-[10px] font-medium text-slate-400 uppercase tracking-wider truncate">Executive Dashboard</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Sound On/Off Toggle Button -->
+        <button id="soundToggleBtn" type="button" aria-label="Toggle Sound Effects"
+          class="tap-btn h-9 px-2.5 rounded-lg border border-slate-600/80 bg-slate-800/80 hover:bg-slate-700 flex items-center gap-1.5 text-[11px] font-semibold transition-colors">
+          <span id="soundIconWrap"></span>
+          <span id="soundLabel" class="hidden sm:inline">SFX</span>
+        </button>
+
+        <!-- Account / Profile Drawer Button -->
+        <button id="profileBtn" type="button" aria-label="User Profile"
+          class="tap-btn w-9 h-9 rounded-lg border border-slate-600/80 bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center overflow-hidden transition-colors">
+          <span id="headerAvatarWrap" class="text-xs font-bold text-blue-200">U</span>
+        </button>
+
+        <!-- Settings / Data Menu Button -->
+        <button id="settingsBtn" type="button" aria-label="Settings and Data Menu"
+          class="tap-btn w-9 h-9 rounded-lg border border-slate-600/80 bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center transition-colors">
+          <svg class="w-4.5 h-4.5 text-slate-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Workspace -->
+    <main id="mainContent" class="scroll-area px-3.5 pt-3.5 space-y-3.5">
+      <!-- Views rendered dynamically by JS -->
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="pointer-events-none absolute top-16 left-0 right-0 flex justify-center z-50 px-4"></div>
+
+    <!-- Fixed Bottom Navigation Bar (4 ERP Modules) -->
+    <nav class="bg-white border-t border-slate-200 px-2 pt-1.5 safe-bottom shrink-0 z-20 grid grid-cols-4 gap-1">
+      <button type="button" data-tab="kpis" class="nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4v8H3v-8zm7-9h4v17h-4V4zm7 5h4v12h-4V9z" />
+        </svg>
+        <span class="text-[11px] font-semibold leading-none">KPIs</span>
+      </button>
+
+      <button type="button" data-tab="subs" class="nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+        <span class="text-[11px] font-semibold leading-none">Subs</span>
+      </button>
+
+      <button type="button" data-tab="jobs" class="nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[11px] font-semibold leading-none">Jobs</span>
+      </button>
+
+      <button type="button" data-tab="alerts" class="nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 relative transition-colors">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="navAlertBadge" class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">0</span>
+        </div>
+        <span class="text-[11px] font-semibold leading-none">Alerts</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet Modal Overlay -->
+    <div id="modalOverlay" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 flex items-end justify-center animate-fade">
+      <div id="modalSheet" class="bg-white w-full max-h-[90%] rounded-t-2xl border-t border-slate-200 shadow-2xl flex flex-col animate-sheet">
+        <div class="px-4 pt-2.5 pb-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div>
+            <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-2.5 absolute left-1/2 -translate-x-1/2 top-2"></div>
+            <h2 id="modalTitle" class="text-sm font-bold text-slate-900 mt-1">Entry Form</h2>
+          </div>
+          <button id="modalCloseBtn" type="button" aria-label="Close modal"
+            class="tap-btn w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="modalBody" class="p-4 overflow-y-auto space-y-3"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Firebase Modular SDK (Auth + Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged,
+      signInWithCustomToken
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /*************************************************************************
+     * 1. SOUND ENGINE (Web Audio API Synthesizer)
+     * Generates subtle, crisp ERP UI sounds without external audio files.
+     *************************************************************************/
+    const SoundEngine = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      },
+
+      click() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        } catch (e) {}
+      },
+
+      tab() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } catch (e) {}
+      },
+
+      chime() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const notes = [587.33, 880];
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const start = now + i * 0.065;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.09, start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.23);
+          });
+        } catch (e) {}
+      },
+
+      delete() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.07);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        } catch (e) {}
+      }
+    };
+
+    /*************************************************************************
+     * 2. FIREBASE INITIALIZATION (Live config for tracker-b709f)
+     *************************************************************************/
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'tracker-b709f';
+    let firebaseConfig = {
+      apiKey: "AIzaSyAkpidKEkZXFlJCny_8Tgm2QdjfPQR918w",
+      authDomain: "tracker-b709f.firebaseapp.com",
+      projectId: "tracker-b709f",
+      storageBucket: "tracker-b709f.firebasestorage.app"
+    };
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        const injected = JSON.parse(__firebase_config);
+        if (injected && injected.apiKey) firebaseConfig = injected;
+      }
+    } catch (e) {
+      console.warn('Could not parse __firebase_config:', e);
+    }
+
+    const hasValidFirebase = !!(firebaseConfig && firebaseConfig.apiKey);
+    let firebaseApp = null;
+    let auth = null;
+    let db = null;
+    let googleProvider = null;
+
+    if (hasValidFirebase) {
+      try {
+        firebaseApp = initializeApp(firebaseConfig);
+        auth = getAuth(firebaseApp);
+        db = getFirestore(firebaseApp);
+        googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+      } catch (e) {
+        console.error('Firebase initialization failed:', e);
+      }
+    }
+
+    let currentUser = null;
+    let isLocalMode = !auth || !db;
+    let unsubscribers = [];
+
+    /*************************************************************************
+     * 3. DATE & FORMATTING HELPERS
+     *************************************************************************/
+    const addDaysISO = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    };
+
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    const formatGBP = (num) => {
+      const val = Number(num) || 0;
+      return '£' + val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    };
+
+    const formatDateShort = (iso) => {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${Number(d)} ${months[Number(m) - 1]} ${y}`;
+    };
+
+    const daysUntil = (iso) => {
+      if (!iso) return 9999;
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(iso + 'T00:00:00');
+      return Math.round((target - now) / (1000 * 60 * 60 * 24));
+    };
+
+    const normalizeMonthly = (cost, cycle) => {
+      const c = Number(cost) || 0;
+      if (cycle === 'Yearly') return c / 12;
+      if (cycle === 'Weekly') return (c * 52) / 12;
+      return c;
+    };
+
+    const escapeHtml = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const getUserInitials = (user) => {
+      if (!user) return 'U';
+      const name = user.displayName || user.email || 'U';
+      const parts = name.split(/[\s@.]+/).filter(Boolean);
+      return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    };
+
+    /*************************************************************************
+     * 4. STATE MANAGEMENT (Synced with Per-User Firestore)
+     *************************************************************************/
+    let state = {
+      settings: { sound: true },
+      subs: [],
+      jobs: [],
+      customAlerts: [],
+      completedAutoIds: []
+    };
+
+    let activeTab = 'kpis';
+    let subFilter = 'All';
+    let subSearch = '';
+    let jobFilter = 'All';
+    let jobSearch = '';
+    let alertFilter = 'Active';
+
+    function getUserCol(name) {
+      return collection(db, 'artifacts', appId, 'users', currentUser.uid, name);
+    }
+
+    function getUserDoc(colName, docId) {
+      return doc(db, 'artifacts', appId, 'users', currentUser.uid, colName, docId);
+    }
+
+    function getDemoRecords() {
+      return {
+        subs: [
+          { id: 's1', name: 'ChatGPT Plus', category: 'Software', cost: 20.00, cycle: 'Monthly', renewalDate: addDaysISO(3), autoRenew: true },
+          { id: 's2', name: 'LinkedIn Premium', category: 'Career', cost: 29.99, cycle: 'Monthly', renewalDate: addDaysISO(6), autoRenew: true },
+          { id: 's3', name: 'Spotify Individual', category: 'Streaming', cost: 11.99, cycle: 'Monthly', renewalDate: addDaysISO(12), autoRenew: true },
+          { id: 's4', name: 'Amazon Prime UK', category: 'Utilities', cost: 95.00, cycle: 'Yearly', renewalDate: addDaysISO(44), autoRenew: true },
+          { id: 's5', name: 'PureGym London', category: 'Health', cost: 26.99, cycle: 'Monthly', renewalDate: addDaysISO(18), autoRenew: false }
+        ],
+        jobs: [
+          { id: 'j1', company: 'Monzo Bank', role: 'Junior Operations Analyst', status: 'Interview', appliedDate: addDaysISO(-10), followUpDate: addDaysISO(2), notes: 'Stage 2 competency interview with Ops Lead at 10:30 AM.' },
+          { id: 'j2', company: 'Deliveroo', role: 'Marketplace Associate', status: 'Applied', appliedDate: addDaysISO(-5), followUpDate: addDaysISO(4), notes: 'Send polite LinkedIn follow-up to hiring manager.' },
+          { id: 'j3', company: 'Dunelm Group plc', role: 'Digital Merchandising Exec', status: 'Saved', appliedDate: todayISO(), followUpDate: addDaysISO(5), notes: 'Tailor CV to highlight AI search & conversion analytics.' },
+          { id: 'j4', company: 'Trainline', role: 'Product Support Specialist', status: 'Offer', appliedDate: addDaysISO(-21), followUpDate: addDaysISO(1), notes: 'Review £32k package & hybrid schedule before Friday.' },
+          { id: 'j5', company: 'Revolut', role: 'Risk Operations Grad', status: 'Rejected', appliedDate: addDaysISO(-28), followUpDate: '', notes: 'Keep feedback for future fintech applications.' }
+        ],
+        reminders: [
+          { id: 'a1', title: 'Update Portfolio CV PDF', dueDate: addDaysISO(1), priority: 'High', done: false, notes: 'Export Task 1 Harvard references cleanly.' },
+          { id: 'a2', title: 'Cancel unused cloud trial', dueDate: addDaysISO(3), priority: 'Normal', done: false, notes: 'Check billing dashboard before auto-charge.' }
+        ]
+      };
+    }
+
+    const LOCAL_STORAGE_KEY = 'nexuserp_local_state_v1';
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.subs = Array.isArray(parsed.subs) ? parsed.subs : [];
+          state.jobs = Array.isArray(parsed.jobs) ? parsed.jobs : [];
+          state.customAlerts = Array.isArray(parsed.customAlerts) ? parsed.customAlerts : [];
+          state.completedAutoIds = Array.isArray(parsed.completedAutoIds) ? parsed.completedAutoIds : [];
+          if (parsed.settings && typeof parsed.settings.sound === 'boolean') {
+            SoundEngine.enabled = parsed.settings.sound;
+            state.settings.sound = parsed.settings.sound;
+            renderSoundButton();
+          }
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function persistLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function detachListeners() {
+      unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+      unsubscribers = [];
+    }
+
+    function attachUserListeners(user) {
+      detachListeners();
+      if (!user) return;
+
+      const onError = (err) => {
+        console.error('Firestore sync error:', err);
+        showToast('Sync issue: ' + (err.message || 'Please retry'), 'danger');
+      };
+
+      unsubscribers.push(onSnapshot(getUserCol('subscriptions'), (snap) => {
+        state.subs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, onError));
+
+      unsubscribers.push(onSnapshot(getUserCol('jobs'), (snap) => {
+        state.jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, onError));
+
+      unsubscribers.push(onSnapshot(getUserCol('reminders'), (snap) => {
+        state.customAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, onError));
+
+      unsubscribers.push(onSnapshot(getUserDoc('settings', 'prefs'), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (typeof data.sound === 'boolean') {
+            SoundEngine.enabled = data.sound;
+            state.settings.sound = data.sound;
+            renderSoundButton();
+          }
+          if (Array.isArray(data.completedAutoIds)) {
+            state.completedAutoIds = data.completedAutoIds;
+            render();
+          }
+        }
+      }, onError));
+    }
+
+    async function savePrefs() {
+      if (!currentUser) return;
+      if (isLocalMode) {
+        persistLocalState();
+        return;
+      }
+      try {
+        await setDoc(getUserDoc('settings', 'prefs'), {
+          sound: SoundEngine.enabled,
+          completedAutoIds: state.completedAutoIds
+        }, { merge: true });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    /*************************************************************************
+     * 5. AUTHENTICATION FLOW (Google / Gmail Sign-In)
+     *************************************************************************/
+    const authScreen = document.getElementById('authScreen');
+    const authErrorBox = document.getElementById('authErrorBox');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    function renderHeaderAvatar(user) {
+      const wrap = document.getElementById('headerAvatarWrap');
+      if (user && user.photoURL) {
+        wrap.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="Avatar" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${getUserInitials(user)}'" />`;
+      } else {
+        wrap.textContent = getUserInitials(user);
+      }
+    }
+
+    document.getElementById('googleSignInBtn').addEventListener('click', async () => {
+      SoundEngine.click();
+      authErrorBox.classList.add('hidden');
+      authErrorBox.textContent = '';
+
+      if (isLocalMode) {
+        authErrorBox.textContent = 'Google Sign-In requires a live Firebase config (apiKey). Tap "Continue as Guest" below to use the app immediately in local mode.';
+        authErrorBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await signInWithPopup(auth, googleProvider);
+        SoundEngine.chime();
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked') {
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redirectErr) {
+            err = redirectErr;
+          }
+        }
+        let msg = err.message || 'Sign-in failed. Please try again.';
+        if (err.code === 'auth/popup-closed-by-user') {
+          msg = 'Sign-in cancelled. Tap the button whenever you are ready.';
+        } else if (err.code === 'auth/unauthorized-domain') {
+          msg = 'This domain is not yet authorized for Google OAuth. Add it in Firebase Console → Authentication → Settings → Authorized domains.';
+        } else if (err.code === 'auth/operation-not-allowed') {
+          msg = 'Google Sign-In is disabled in Firebase Console. Enable it under Authentication → Sign-in method.';
+        }
+        authErrorBox.textContent = msg;
+        authErrorBox.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('guestSignInBtn').addEventListener('click', async () => {
+      SoundEngine.click();
+      authErrorBox.classList.add('hidden');
+      authErrorBox.textContent = '';
+
+      if (isLocalMode) {
+        currentUser = { uid: 'local-guest', displayName: 'Local Guest', email: 'local@device', photoURL: '' };
+        authScreen.classList.add('hidden');
+        renderHeaderAvatar(currentUser);
+        if (!loadLocalState()) {
+          const demo = getDemoRecords();
+          state.subs = demo.subs;
+          state.jobs = demo.jobs;
+          state.customAlerts = demo.reminders;
+          persistLocalState();
+        }
+        render();
+        SoundEngine.chime();
+        showToast('Entered Local Guest Mode', 'success');
+        return;
+      }
+
+      try {
+        await signInAnonymously(auth);
+        SoundEngine.chime();
+      } catch (err) {
+        authErrorBox.textContent = err.message || 'Guest sign-in failed. Please try again.';
+        authErrorBox.classList.remove('hidden');
+      }
+    });
+
+    if (!isLocalMode) {
+      getRedirectResult(auth).catch((err) => {
+        if (err) console.warn('Redirect sign-in note:', err.message);
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        loadingOverlay.classList.add('hidden');
+        if (user) {
+          currentUser = user;
+          authScreen.classList.add('hidden');
+          renderHeaderAvatar(user);
+          attachUserListeners(user);
+          showToast(`Signed in as ${user.email || 'User'}`, 'success');
+        } else {
+          currentUser = null;
+          detachListeners();
+          state.subs = [];
+          state.jobs = [];
+          state.customAlerts = [];
+          state.completedAutoIds = [];
+          authScreen.classList.remove('hidden');
+        }
+      });
+
+      (async () => {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } catch (e) {
+            console.error('Custom token sign-in skipped:', e);
+          }
+        }
+      })();
+    } else {
+      loadingOverlay.classList.add('hidden');
+      authScreen.classList.remove('hidden');
+    }
+
+    // Safety fallback: never get stuck on loading overlay
+    setTimeout(() => {
+      if (!loadingOverlay.classList.contains('hidden')) {
+        loadingOverlay.classList.add('hidden');
+        if (!currentUser) authScreen.classList.remove('hidden');
+      }
+    }, 1500);
+
+    async function handleSignOut() {
+      SoundEngine.click();
+      closeModal();
+      if (isLocalMode) {
+        currentUser = null;
+        authScreen.classList.remove('hidden');
+        showToast('Signed out');
+        return;
+      }
+      try {
+        await signOut(auth);
+        showToast('Signed out successfully');
+      } catch (e) {
+        showToast('Error signing out', 'danger');
+      }
+    }
+
+    /*************************************************************************
+     * 6. UI HELPERS (Toast, Sound Toggle, Badges)
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        danger: 'bg-rose-700 text-white border-rose-600'
+      };
+      container.innerHTML = `
+        <div class="px-3.5 py-2 rounded-lg border shadow-lg text-xs font-semibold flex items-center gap-2 animate-fade ${colors[type] || colors.info}">
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { container.innerHTML = ''; }, 2400);
+    }
+
+    function renderSoundButton() {
+      const iconWrap = document.getElementById('soundIconWrap');
+      const label = document.getElementById('soundLabel');
+      const btn = document.getElementById('soundToggleBtn');
+      if (SoundEngine.enabled) {
+        btn.className = 'tap-btn h-9 px-2.5 rounded-lg border border-blue-500/50 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30 flex items-center gap-1.5 text-[11px] font-semibold transition-colors';
+        label.textContent = 'SFX ON';
+        iconWrap.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>`;
+      } else {
+        btn.className = 'tap-btn h-9 px-2.5 rounded-lg border border-slate-600/80 bg-slate-800/80 text-slate-400 hover:bg-slate-700 flex items-center gap-1.5 text-[11px] font-semibold transition-colors';
+        label.textContent = 'MUTED';
+        iconWrap.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>`;
+      }
+    }
+
+    function getUnifiedAlerts() {
+      const list = [];
+
+      state.customAlerts.forEach(a => {
+        list.push({
+          id: a.id,
+          source: 'Custom',
+          title: a.title,
+          dueDate: a.dueDate,
+          priority: a.priority || 'Normal',
+          notes: a.notes || '',
+          done: !!a.done
+        });
+      });
+
+      state.subs.forEach(s => {
+        const d = daysUntil(s.renewalDate);
+        if (d <= 14) {
+          const autoId = `auto_sub_${s.id}_${s.renewalDate}`;
+          list.push({
+            id: autoId,
+            source: 'Subscription',
+            refId: s.id,
+            title: `${s.name} renewal (${formatGBP(s.cost)})`,
+            dueDate: s.renewalDate,
+            priority: d <= 3 ? 'High' : 'Normal',
+            notes: `${s.cycle} billing • ${s.autoRenew ? 'Auto-renew ON' : 'Manual renewal'}`,
+            done: state.completedAutoIds.includes(autoId)
+          });
+        }
+      });
+
+      state.jobs.forEach(j => {
+        if (j.followUpDate && j.status !== 'Rejected') {
+          const d = daysUntil(j.followUpDate);
+          if (d <= 14) {
+            const autoId = `auto_job_${j.id}_${j.followUpDate}`;
+            list.push({
+              id: autoId,
+              source: 'Job',
+              refId: j.id,
+              title: `${j.status === 'Interview' ? 'Interview' : 'Follow-up'}: ${j.company}`,
+              dueDate: j.followUpDate,
+              priority: (j.status === 'Interview' || j.status === 'Offer' || d <= 2) ? 'High' : 'Normal',
+              notes: `${j.role}${j.notes ? ' — ' + j.notes : ''}`,
+              done: state.completedAutoIds.includes(autoId)
+            });
+          }
+        }
+      });
+
+      return list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+    }
+
+    function updateAlertBadge() {
+      const badge = document.getElementById('navAlertBadge');
+      const openCount = getUnifiedAlerts().filter(a => !a.done).length;
+      if (openCount > 0) {
+        badge.textContent = openCount > 9 ? '9+' : openCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function statusBadgeClass(status) {
+      switch (status) {
+        case 'Saved': return 'bg-slate-100 text-slate-700 border-slate-300';
+        case 'Applied': return 'bg-blue-50 text-blue-700 border-blue-200';
+        case 'Interview': return 'bg-amber-50 text-amber-800 border-amber-200';
+        case 'Offer': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'Rejected': return 'bg-rose-50 text-rose-700 border-rose-200';
+        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    function priorityBadgeClass(priority) {
+      if (priority === 'High') return 'bg-rose-50 text-rose-700 border-rose-200';
+      if (priority === 'Low') return 'bg-slate-100 text-slate-600 border-slate-200';
+      return 'bg-blue-50 text-blue-700 border-blue-200';
+    }
+
+    function dueLabel(iso) {
+      const d = daysUntil(iso);
+      if (d < 0) return { text: `${Math.abs(d)}d overdue`, cls: 'text-rose-600 font-semibold' };
+      if (d === 0) return { text: 'Due Today', cls: 'text-rose-600 font-bold' };
+      if (d === 1) return { text: 'Tomorrow', cls: 'text-amber-600 font-semibold' };
+      if (d <= 7) return { text: `In ${d} days`, cls: 'text-amber-600 font-medium' };
+      return { text: formatDateShort(iso), cls: 'text-slate-500' };
+    }
+
+    /*************************************************************************
+     * 7. MODAL ENGINE (Bottom Sheet)
+     *************************************************************************/
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+
+    function openModal(title, htmlContent) {
+      SoundEngine.click();
+      modalTitle.textContent = title;
+      modalBody.innerHTML = htmlContent;
+      modalOverlay.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      SoundEngine.click();
+      modalOverlay.classList.add('hidden');
+    }
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    /*************************************************************************
+     * 8. RENDERERS FOR ALL 4 ERP MODULES
+     *************************************************************************/
+    function render() {
+      const subtitles = {
+        kpis: 'Executive KPI Dashboard',
+        subs: 'Subscription Ledger (GBP)',
+        jobs: 'Recruitment Pipeline',
+        alerts: 'Reminders & Task Log'
+      };
+      document.getElementById('headerSubtitle').textContent = subtitles[activeTab];
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.dataset.tab === activeTab;
+        if (isCurrent) {
+          btn.className = 'nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 bg-blue-50 text-blue-700 transition-colors';
+        } else {
+          btn.className = 'nav-tab tap-btn min-h-[50px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:bg-slate-50 transition-colors';
+        }
+      });
+
+      const container = document.getElementById('mainContent');
+      if (activeTab === 'kpis') renderKPIs(container);
+      else if (activeTab === 'subs') renderSubs(container);
+      else if (activeTab === 'jobs') renderJobs(container);
+      else if (activeTab === 'alerts') renderAlerts(container);
+
+      updateAlertBadge();
+    }
+
+    function renderKPIs(container) {
+      const monthlyBurn = state.subs.reduce((sum, s) => sum + normalizeMonthly(s.cost, s.cycle), 0);
+      const yearlyBurn = monthlyBurn * 12;
+      const activeJobs = state.jobs.filter(j => j.status !== 'Rejected').length;
+      const upcoming7 = getUnifiedAlerts().filter(a => !a.done && daysUntil(a.dueDate) <= 7).length;
+
+      const stages = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
+      const stageCounts = stages.map(st => ({
+        name: st,
+        count: state.jobs.filter(j => j.status === st).length
+      }));
+      const totalJobs = Math.max(1, state.jobs.length);
+
+      const stageBarColors = {
+        Saved: 'bg-slate-400',
+        Applied: 'bg-blue-500',
+        Interview: 'bg-amber-500',
+        Offer: 'bg-emerald-500',
+        Rejected: 'bg-rose-400'
+      };
+
+      const nextAlerts = getUnifiedAlerts().filter(a => !a.done).slice(0, 4);
+      const isEmptyWorkspace = state.subs.length === 0 && state.jobs.length === 0 && state.customAlerts.length === 0;
+
+      container.innerHTML = `
+        ${isEmptyWorkspace ? `
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-blue-900">Welcome to your private workspace!</div>
+              <div class="text-[11px] text-blue-700 mt-0.5">Start fresh or load sample UK ERP entries to explore.</div>
+            </div>
+            <button type="button" onclick="window.loadSampleData()" class="tap-btn shrink-0 min-h-[38px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">
+              Load Sample Data
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Quick Actions Row -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="window.openSubModal()" class="tap-btn min-h-[44px] bg-[#0F172A] hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1 shadow-sm border border-slate-800">
+            <span>+ Sub</span>
+          </button>
+          <button type="button" onclick="window.openJobModal()" class="tap-btn min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1 shadow-sm">
+            <span>+ Job</span>
+          </button>
+          <button type="button" onclick="window.openAlertModal()" class="tap-btn min-h-[44px] bg-white hover:bg-slate-50 text-slate-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 border border-slate-300 shadow-sm">
+            <span>+ Alert</span>
+          </button>
+        </div>
+
+        <!-- 2x2 ERP KPI Grid -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Monthly Burn</div>
+            <div class="text-xl font-extrabold text-slate-900 tabular-nums mt-1">${formatGBP(monthlyBurn)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${state.subs.length} active ledger items</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Yearly Forecast</div>
+            <div class="text-xl font-extrabold text-slate-900 tabular-nums mt-1">${formatGBP(yearlyBurn)}</div>
+            <div class="text-[11px] text-emerald-700 font-medium mt-0.5">Annualized GBP</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Active Jobs</div>
+            <div class="text-xl font-extrabold text-blue-700 tabular-nums mt-1">${activeJobs}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${state.jobs.length} total tracked</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Due ≤ 7 Days</div>
+            <div class="text-xl font-extrabold ${upcoming7 > 0 ? 'text-rose-600' : 'text-slate-900'} tabular-nums mt-1">${upcoming7}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Renewals &amp; follow-ups</div>
+          </div>
+        </div>
+
+        <!-- Pipeline Stage Breakdown Card -->
+        <section class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Recruitment Pipeline</h3>
+            <button type="button" onclick="window.switchTab('jobs')" class="tap-btn text-[11px] font-semibold text-blue-600 hover:underline">View All</button>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex border border-slate-200">
+            ${stageCounts.map(s => s.count > 0 ? `<div class="${stageBarColors[s.name]}" style="width:${(s.count / totalJobs) * 100}%"></div>` : '').join('')}
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            ${stageCounts.map(s => `
+              <button type="button" onclick="window.jumpToJobs('${s.name}')" class="tap-btn py-1.5 px-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100">
+                <div class="text-sm font-bold text-slate-900 tabular-nums leading-tight">${s.count}</div>
+                <div class="text-[9px] font-semibold text-slate-500 uppercase truncate">${s.name}</div>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Upcoming Alerts Queue Preview -->
+        <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Upcoming Queue</h3>
+            <button type="button" onclick="window.switchTab('alerts')" class="tap-btn text-[11px] font-semibold text-blue-600 hover:underline">Manage</button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${nextAlerts.length === 0 ? `
+              <div class="p-4 text-center text-xs text-slate-500">All reminders cleared. Great work!</div>
+            ` : nextAlerts.map(a => {
+              const due = dueLabel(a.dueDate);
+              return `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded border ${priorityBadgeClass(a.priority)}">${a.source}</span>
+                      <span class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(a.title)}</span>
+                    </div>
+                    <div class="text-[11px] mt-0.5 ${due.cls}">${due.text}</div>
+                  </div>
+                  <button type="button" onclick="window.toggleAlertDone('${a.id}')" class="tap-btn shrink-0 min-h-[36px] px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-[11px] font-semibold text-slate-700">
+                    Done
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSubs(container) {
+      const categories = ['All', 'Software', 'Streaming', 'Career', 'Utilities', 'Health', 'Other'];
+      const filtered = state.subs.filter(s => {
+        const matchCat = subFilter === 'All' || s.category === subFilter;
+        const matchQ = !subSearch || s.name.toLowerCase().includes(subSearch.toLowerCase()) || s.category.toLowerCase().includes(subSearch.toLowerCase());
+        return matchCat && matchQ;
+      }).sort((a, b) => (a.renewalDate || '9999').localeCompare(b.renewalDate || '9999'));
+
+      const filteredMonthly = filtered.reduce((sum, s) => sum + normalizeMonthly(s.cost, s.cycle), 0);
+      const filteredYearly = filteredMonthly * 12;
+
+      container.innerHTML = `
+        <div class="bg-[#0F172A] text-white rounded-xl p-3 flex items-center justify-between border border-slate-800">
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">Filtered Monthly / Yearly</div>
+            <div class="text-base font-extrabold tabular-nums mt-0.5">${formatGBP(filteredMonthly)} <span class="text-xs font-medium text-slate-400">/ ${formatGBP(filteredYearly)} yr</span></div>
+          </div>
+          <button type="button" onclick="window.openSubModal()" class="tap-btn min-h-[40px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold shrink-0">
+            + Add Sub
+          </button>
+        </div>
+
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input id="subSearchInput" type="search" value="${escapeHtml(subSearch)}" placeholder="Search subscriptions..."
+            class="w-full min-h-[44px] pl-9 pr-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${categories.map(cat => `
+            <button type="button" onclick="window.setSubFilter('${cat}')" class="tap-btn shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-semibold border transition-colors ${subFilter === cat ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300'}">
+              ${cat}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2">
+          ${filtered.length === 0 ? `
+            <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">No subscriptions match your filter.</div>
+          ` : filtered.map(s => {
+            const due = dueLabel(s.renewalDate);
+            return `
+              <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(s.name)}</span>
+                    <span class="px-1.5 py-0.5 text-[9px] font-semibold rounded border border-slate-200 bg-slate-100 text-slate-600 uppercase">${escapeHtml(s.category)}</span>
+                  </div>
+                  <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] mt-1">
+                    <span class="${due.cls}">Renews: ${due.text}</span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-slate-500">${s.autoRenew ? 'Auto-renew' : 'Manual'}</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-extrabold text-slate-900 tabular-nums">${formatGBP(s.cost)}</div>
+                  <div class="text-[10px] text-slate-500">${s.cycle}</div>
+                  <button type="button" onclick="window.openSubModal('${s.id}')" class="tap-btn mt-1 text-[11px] font-semibold text-blue-600 hover:underline">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('subSearchInput').addEventListener('input', (e) => {
+        subSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderSubs(container);
+        const nextInput = document.getElementById('subSearchInput');
+        if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(pos, pos); }
+      });
+    }
+
+    function renderJobs(container) {
+      const statuses = ['All', 'Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
+      const filtered = state.jobs.filter(j => {
+        const matchSt = jobFilter === 'All' || j.status === jobFilter;
+        const q = jobSearch.toLowerCase();
+        const matchQ = !q || j.company.toLowerCase().includes(q) || j.role.toLowerCase().includes(q);
+        return matchSt && matchQ;
+      });
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <input id="jobSearchInput" type="search" value="${escapeHtml(jobSearch)}" placeholder="Search company or role..."
+              class="w-full min-h-[44px] pl-9 pr-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <button type="button" onclick="window.openJobModal()" class="tap-btn min-h-[44px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0 shadow-sm">
+            + Add Job
+          </button>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${statuses.map(st => `
+            <button type="button" onclick="window.setJobFilter('${st}')" class="tap-btn shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-semibold border transition-colors ${jobFilter === st ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300'}">
+              ${st}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2">
+          ${filtered.length === 0 ? `
+            <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">No job applications found.</div>
+          ` : filtered.map(j => {
+            const fu = j.followUpDate ? dueLabel(j.followUpDate) : null;
+            return `
+              <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(j.company)}</div>
+                    <div class="text-xs text-slate-600 truncate">${escapeHtml(j.role)}</div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase ${statusBadgeClass(j.status)}">${j.status}</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                  <span>Applied: ${formatDateShort(j.appliedDate)}</span>
+                  ${fu ? `<span class="${fu.cls}">Next: ${fu.text}</span>` : `<span>No follow-up</span>`}
+                </div>
+                ${j.notes ? `<p class="text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">${escapeHtml(j.notes)}</p>` : ''}
+                <div class="flex justify-end pt-0.5">
+                  <button type="button" onclick="window.openJobModal('${j.id}')" class="tap-btn text-[11px] font-semibold text-blue-600 hover:underline px-1">Edit / Update Status</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('jobSearchInput').addEventListener('input', (e) => {
+        jobSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderJobs(container);
+        const nextInput = document.getElementById('jobSearchInput');
+        if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(pos, pos); }
+      });
+    }
+
+    function renderAlerts(container) {
+      const allAlerts = getUnifiedAlerts();
+      const filtered = allAlerts.filter(a => alertFilter === 'Active' ? !a.done : a.done);
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex bg-white border border-slate-300 rounded-lg p-0.5">
+            <button type="button" onclick="window.setAlertFilter('Active')" class="tap-btn min-h-[38px] px-3.5 rounded-md text-xs font-semibold ${alertFilter === 'Active' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+              Active (${allAlerts.filter(a => !a.done).length})
+            </button>
+            <button type="button" onclick="window.setAlertFilter('Done')" class="tap-btn min-h-[38px] px-3.5 rounded-md text-xs font-semibold ${alertFilter === 'Done' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
+              Done (${allAlerts.filter(a => a.done).length})
+            </button>
+          </div>
+          <button type="button" onclick="window.openAlertModal()" class="tap-btn min-h-[42px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
+            + Add Alert
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          ${filtered.length === 0 ? `
+            <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
+              ${alertFilter === 'Active' ? 'Zero pending reminders. Everything is up to date.' : 'No completed reminders yet.'}
+            </div>
+          ` : filtered.map(a => {
+            const due = dueLabel(a.dueDate);
+            return `
+              <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-start gap-3 ${a.done ? 'opacity-70' : ''}">
+                <button type="button" onclick="window.toggleAlertDone('${a.id}')" aria-label="Mark Done"
+                  class="tap-btn mt-0.5 w-7 h-7 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${a.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white hover:border-emerald-500'}">
+                  ${a.done ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                </button>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded border ${priorityBadgeClass(a.priority)}">${a.priority}</span>
+                    <span class="px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded bg-slate-100 text-slate-600 border border-slate-200">${a.source}</span>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900 mt-1 ${a.done ? 'line-through text-slate-500' : ''}">${escapeHtml(a.title)}</div>
+                  ${a.notes ? `<div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(a.notes)}</div>` : ''}
+                  <div class="flex items-center justify-between mt-1.5 text-[11px]">
+                    <span class="${a.done ? 'text-slate-400' : due.cls}">${due.text} (${formatDateShort(a.dueDate)})</span>
+                    ${a.source === 'Custom' ? `<button type="button" onclick="window.deleteCustomAlert('${a.id}')" class="tap-btn text-rose-600 font-semibold hover:underline">Delete</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 9. NAVIGATION, PROFILE & DATA ACTIONS
+     *************************************************************************/
+    window.switchTab = function(tab) {
+      if (activeTab !== tab) SoundEngine.tab();
+      activeTab = tab;
+      render();
+    };
+
+    window.setSubFilter = function(cat) { SoundEngine.click(); subFilter = cat; render(); };
+    window.setJobFilter = function(st) { SoundEngine.click(); jobFilter = st; render(); };
+    window.setAlertFilter = function(f) { SoundEngine.click(); alertFilter = f; render(); };
+    window.jumpToJobs = function(st) { SoundEngine.tab(); jobFilter = st; activeTab = 'jobs'; render(); };
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      SoundEngine.enabled = !SoundEngine.enabled;
+      state.settings.sound = SoundEngine.enabled;
+      renderSoundButton();
+      savePrefs();
+      if (SoundEngine.enabled) SoundEngine.chime();
+      showToast(SoundEngine.enabled ? 'Sound effects ON' : 'Sound effects MUTED');
+    });
+
+    document.getElementById('profileBtn').addEventListener('click', () => {
+      if (!currentUser) return;
+      const avatar = currentUser.photoURL
+        ? `<img src="${escapeHtml(currentUser.photoURL)}" class="w-12 h-12 rounded-full border border-slate-300 object-cover" onerror="this.style.display='none'" />`
+        : `<div class="w-12 h-12 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-base">${getUserInitials(currentUser)}</div>`;
+
+      openModal('Account & Workspace', `
+        <div class="space-y-4">
+          <div class="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            ${avatar}
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(currentUser.displayName || 'Google User')}</div>
+              <div class="text-xs text-slate-600 truncate">${escapeHtml(currentUser.email || '')}</div>
+              <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">● Cloud Synced • Private UID</div>
+            </div>
+          </div>
+          <button type="button" id="modalSignOutBtn" class="tap-btn w-full min-h-[44px] rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+            Sign Out
+          </button>
+        </div>
+      `);
+      document.getElementById('modalSignOutBtn').addEventListener('click', handleSignOut);
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      openModal('ERP Settings & Data', `
+        <div class="space-y-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600">
+            All records are securely isolated to your Gmail ID (<span class="font-semibold text-slate-800">${escapeHtml(currentUser ? currentUser.email : '')}</span>) in Firestore.
+          </div>
+          <button type="button" onclick="window.loadSampleData()" class="tap-btn w-full min-h-[44px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+            Load Sample UK Data
+          </button>
+          <button type="button" onclick="window.clearAllData()" class="tap-btn w-full min-h-[44px] rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold">
+            Clear My Workspace Data
+          </button>
+        </div>
+      `);
+    });
+
+    window.loadSampleData = async function() {
+      if (!currentUser) return;
+      SoundEngine.click();
+      const demo = getDemoRecords();
+      if (isLocalMode) {
+        state.subs = demo.subs;
+        state.jobs = demo.jobs;
+        state.customAlerts = demo.reminders;
+        persistLocalState();
+        render();
+        closeModal();
+        SoundEngine.chime();
+        showToast('Sample UK ERP data loaded', 'success');
+        return;
+      }
+      try {
+        await Promise.all([
+          ...demo.subs.map(s => setDoc(getUserDoc('subscriptions', s.id), s)),
+          ...demo.jobs.map(j => setDoc(getUserDoc('jobs', j.id), j)),
+          ...demo.reminders.map(a => setDoc(getUserDoc('reminders', a.id), a))
+        ]);
+        closeModal();
+        SoundEngine.chime();
+        showToast('Sample UK ERP data loaded', 'success');
+      } catch (e) {
+        showToast('Failed to load sample data', 'danger');
+      }
+    };
+
+    window.clearAllData = async function() {
+      if (!currentUser) return;
+      SoundEngine.delete();
+      if (isLocalMode) {
+        state.subs = [];
+        state.jobs = [];
+        state.customAlerts = [];
+        state.completedAutoIds = [];
+        persistLocalState();
+        render();
+        closeModal();
+        showToast('Your workspace data was cleared', 'danger');
+        return;
+      }
+      try {
+        await Promise.all([
+          ...state.subs.map(s => deleteDoc(getUserDoc('subscriptions', s.id))),
+          ...state.jobs.map(j => deleteDoc(getUserDoc('jobs', j.id))),
+          ...state.customAlerts.map(a => deleteDoc(getUserDoc('reminders', a.id)))
+        ]);
+        state.completedAutoIds = [];
+        await savePrefs();
+        closeModal();
+        showToast('Your workspace data was cleared', 'danger');
+      } catch (e) {
+        showToast('Failed to clear data', 'danger');
+      }
+    };
+
+    /*************************************************************************
+     * 10. CRUD MODALS (SUBSCRIPTIONS, JOBS, ALERTS)
+     *************************************************************************/
+    window.openSubModal = function(id = null) {
+      const existing = id ? state.subs.find(s => s.id === id) : null;
+      const s = existing || { name: '', category: 'Software', cost: '', cycle: 'Monthly', renewalDate: addDaysISO(7), autoRenew: true };
+
+      openModal(existing ? 'Edit Subscription' : 'Add Subscription', `
+        <form id="subForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Service Name</label>
+            <input name="name" required value="${escapeHtml(s.name)}" placeholder="e.g., Notion Plus"
+              class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cost (£ GBP)</label>
+              <input name="cost" type="number" step="0.01" min="0" required value="${s.cost}" placeholder="9.99"
+                class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Billing Cycle</label>
+              <select name="cycle" class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+                ${['Monthly','Yearly','Weekly'].map(c => `<option ${s.cycle === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <select name="category" class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+                ${['Software','Streaming','Career','Utilities','Health','Other'].map(c => `<option ${s.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Next Renewal</label>
+              <input name="renewalDate" type="date" required value="${s.renewalDate}"
+                class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <label class="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+            <span class="text-xs font-semibold text-slate-700">Auto-Renew Enabled</span>
+            <input name="autoRenew" type="checkbox" ${s.autoRenew ? 'checked' : ''} class="w-5 h-5 accent-blue-600" />
+          </label>
+          <div class="flex gap-2 pt-1">
+            ${existing ? `<button type="button" onclick="window.deleteSub('${s.id}')" class="tap-btn min-h-[44px] px-4 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-sm font-semibold">Delete</button>` : ''}
+            <button type="submit" class="tap-btn flex-1 min-h-[44px] rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold">Save Subscription</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('subForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const fd = new FormData(e.target);
+        const docId = existing ? existing.id : 's_' + Date.now();
+        const record = {
+          name: fd.get('name').trim(),
+          cost: parseFloat(fd.get('cost')) || 0,
+          cycle: fd.get('cycle'),
+          category: fd.get('category'),
+          renewalDate: fd.get('renewalDate'),
+          autoRenew: fd.get('autoRenew') === 'on'
+        };
+        if (isLocalMode) {
+          const item = { id: docId, ...record };
+          if (existing) {
+            state.subs = state.subs.map(s => s.id === docId ? item : s);
+          } else {
+            state.subs.push(item);
+          }
+          persistLocalState();
+          render();
+          closeModal();
+          SoundEngine.chime();
+          showToast(existing ? 'Subscription updated' : 'Subscription added', 'success');
+          return;
+        }
+        try {
+          await setDoc(getUserDoc('subscriptions', docId), record);
+          closeModal();
+          SoundEngine.chime();
+          showToast(existing ? 'Subscription updated' : 'Subscription added', 'success');
+        } catch (err) {
+          showToast('Error saving subscription', 'danger');
+        }
+      });
+    };
+
+    window.deleteSub = async function(id) {
+      if (!currentUser) return;
+      if (isLocalMode) {
+        state.subs = state.subs.filter(s => s.id !== id);
+        persistLocalState();
+        render();
+        closeModal();
+        SoundEngine.delete();
+        showToast('Subscription deleted', 'danger');
+        return;
+      }
+      try {
+        await deleteDoc(getUserDoc('subscriptions', id));
+        closeModal();
+        SoundEngine.delete();
+        showToast('Subscription deleted', 'danger');
+      } catch (e) {
+        showToast('Error deleting subscription', 'danger');
+      }
+    };
+
+    window.openJobModal = function(id = null) {
+      const existing = id ? state.jobs.find(j => j.id === id) : null;
+      const j = existing || { company: '', role: '', status: 'Applied', appliedDate: todayISO(), followUpDate: addDaysISO(5), notes: '' };
+
+      openModal(existing ? 'Edit Job Application' : 'Add Job Application', `
+        <form id="jobForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Company Name</label>
+            <input name="company" required value="${escapeHtml(j.company)}" placeholder="e.g., Barclays UK"
+              class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Role Title</label>
+            <input name="role" required value="${escapeHtml(j.role)}" placeholder="e.g., Business Analyst"
+              class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Pipeline Status</label>
+              <select name="status" class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+                ${['Saved','Applied','Interview','Offer','Rejected'].map(st => `<option ${j.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Applied Date</label>
+              <input name="appliedDate" type="date" value="${j.appliedDate}"
+                class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Follow-up / Interview Date</label>
+            <input name="followUpDate" type="date" value="${j.followUpDate || ''}"
+              class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+            <textarea name="notes" rows="2" placeholder="Interview link, recruiter contact, prep notes..."
+              class="w-full p-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">${escapeHtml(j.notes)}</textarea>
+          </div>
+          <div class="flex gap-2 pt-1">
+            ${existing ? `<button type="button" onclick="window.deleteJob('${j.id}')" class="tap-btn min-h-[44px] px-4 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-sm font-semibold">Delete</button>` : ''}
+            <button type="submit" class="tap-btn flex-1 min-h-[44px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save Application</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('jobForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const fd = new FormData(e.target);
+        const docId = existing ? existing.id : 'j_' + Date.now();
+        const record = {
+          company: fd.get('company').trim(),
+          role: fd.get('role').trim(),
+          status: fd.get('status'),
+          appliedDate: fd.get('appliedDate'),
+          followUpDate: fd.get('followUpDate'),
+          notes: fd.get('notes').trim()
+        };
+        if (isLocalMode) {
+          const item = { id: docId, ...record };
+          if (existing) {
+            state.jobs = state.jobs.map(j => j.id === docId ? item : j);
+          } else {
+            state.jobs.push(item);
+          }
+          persistLocalState();
+          render();
+          closeModal();
+          SoundEngine.chime();
+          showToast(existing ? 'Application updated' : 'Job added to pipeline', 'success');
+          return;
+        }
+        try {
+          await setDoc(getUserDoc('jobs', docId), record);
+          closeModal();
+          SoundEngine.chime();
+          showToast(existing ? 'Application updated' : 'Job added to pipeline', 'success');
+        } catch (err) {
+          showToast('Error saving job application', 'danger');
+        }
+      });
+    };
+
+    window.deleteJob = async function(id) {
+      if (!currentUser) return;
+      if (isLocalMode) {
+        state.jobs = state.jobs.filter(j => j.id !== id);
+        persistLocalState();
+        render();
+        closeModal();
+        SoundEngine.delete();
+        showToast('Job removed', 'danger');
+        return;
+      }
+      try {
+        await deleteDoc(getUserDoc('jobs', id));
+        closeModal();
+        SoundEngine.delete();
+        showToast('Job removed', 'danger');
+      } catch (e) {
+        showToast('Error deleting job', 'danger');
+      }
+    };
+
+    window.openAlertModal = function() {
+      openModal('Add Custom Reminder', `
+        <form id="alertForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Reminder Title</label>
+            <input name="title" required placeholder="e.g., Follow up with recruiter"
+              class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+              <input name="dueDate" type="date" required value="${addDaysISO(1)}"
+                class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+              <select name="priority" class="w-full min-h-[44px] px-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="High">High</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (optional)</label>
+            <input name="notes" placeholder="Extra context..."
+              class="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="tap-btn w-full min-h-[44px] rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold">
+            Save Reminder
+          </button>
+        </form>
+      `);
+
+      document.getElementById('alertForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const fd = new FormData(e.target);
+        const docId = 'a_' + Date.now();
+        const record = {
+          title: fd.get('title').trim(),
+          dueDate: fd.get('dueDate'),
+          priority: fd.get('priority'),
+          notes: fd.get('notes').trim(),
+          done: false
+        };
+        if (isLocalMode) {
+          state.customAlerts.push({ id: docId, ...record });
+          persistLocalState();
+          render();
+          closeModal();
+          SoundEngine.chime();
+          showToast('Reminder added', 'success');
+          return;
+        }
+        try {
+          await setDoc(getUserDoc('reminders', docId), record);
+          closeModal();
+          SoundEngine.chime();
+          showToast('Reminder added', 'success');
+        } catch (err) {
+          showToast('Error saving reminder', 'danger');
+        }
+      });
+    };
+
+    window.toggleAlertDone = async function(id) {
+      if (!currentUser) return;
+      const custom = state.customAlerts.find(a => a.id === id);
+      if (custom) {
+        const nextDone = !custom.done;
+        if (nextDone) SoundEngine.chime(); else SoundEngine.click();
+        if (isLocalMode) {
+          custom.done = nextDone;
+          persistLocalState();
+          render();
+          showToast('Reminder status updated');
+          return;
+        }
+        try {
+          await setDoc(getUserDoc('reminders', id), { done: nextDone }, { merge: true });
+        } catch (e) {
+          showToast('Error updating reminder', 'danger');
+        }
+      } else {
+        if (state.completedAutoIds.includes(id)) {
+          state.completedAutoIds = state.completedAutoIds.filter(x => x !== id);
+          SoundEngine.click();
+        } else {
+          state.completedAutoIds.push(id);
+          SoundEngine.chime();
+        }
+        await savePrefs();
+        render();
+      }
+      showToast('Reminder status updated');
+    };
+
+    window.deleteCustomAlert = async function(id) {
+      if (!currentUser) return;
+      if (isLocalMode) {
+        state.customAlerts = state.customAlerts.filter(a => a.id !== id);
+        persistLocalState();
+        render();
+        SoundEngine.delete();
+        showToast('Reminder deleted', 'danger');
+        return;
+      }
+      try {
+        await deleteDoc(getUserDoc('reminders', id));
+        SoundEngine.delete();
+        showToast('Reminder deleted', 'danger');
+      } catch (e) {
+        showToast('Error deleting reminder', 'danger');
+      }
+    };
+
+    /*************************************************************************
+     * 11. INITIAL BOOT
+     *************************************************************************/
+    renderSoundButton();
+  </script>
+</body>
+</html>
